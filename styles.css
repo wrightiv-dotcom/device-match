@@ -165,3 +165,11 @@ dialog tbody th{width:45%}
 .spin{display:inline-block;width:16px;height:16px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media(max-width:600px){table{font-size:14px}}
+
+/* chat */
+.chat{display:grid;gap:10px;margin:4px 0 18px;max-width:860px}
+.msg p{margin:0}
+.msg.me{justify-self:end;max-width:min(560px,90%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:18px 18px 4px 18px}
+.msg.bot{display:flex;gap:12px;align-items:flex-start;max-width:min(760px,100%);background:var(--card);border:1px solid var(--line);padding:14px 18px;border-radius:18px 18px 18px 4px;font-size:17px}
+.msg.bot b{display:block;font-size:14px;color:var(--muted);margin-bottom:2px}
+.avatar{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;font-size:13px}

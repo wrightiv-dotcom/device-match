@@ -141,6 +141,7 @@
 
     const body = $("#res-body");
     const cat = RULES.categories[r.needs.category];
+    renderChat(r, cat);
     if (r.status === "no_match") {
       $("#res-title").textContent = "No devices match yet";
       body.innerHTML = `<div class="empty"><p><b>Nothing in our ${esc(cat.label.toLowerCase())} catalog meets all of your needs.</b> The assistant stopped before calling the AI helpers. Here is what limited the search:</p>
@@ -165,6 +166,19 @@
     }).join("");
     $("#trace-box").open = r.rounds > 1 || !!r.seeded_fault;
     bindCompareButtons($("#res-body"));
+  }
+
+  function askText(n, cat) {
+    const must = n.must_haves.map(k => cat.features[k].label);
+    return `I'm looking for ${cat.label.toLowerCase()} for ${cat.uses[n.use].label.toLowerCase()}, up to ${money(n.budget)}` +
+      (must.length ? `. Must-haves: ${must.join(", ")}.` : ".");
+  }
+  function renderChat(r, cat) {
+    const who = { live: "Device Match assistant", simulated: "Device Match assistant (simulated)", one_pass: "Device Match assistant (one-pass)" }[r.mode] || "Device Match assistant";
+    $("#chat").innerHTML = `
+      <div class="msg me"><p>${esc(askText(r.needs, cat))}</p></div>
+      <div class="msg bot"><span class="avatar" aria-hidden="true">DM</span><div><b>${esc(who)}</b><p>${esc(r.assistant_message || "")}</p></div></div>`;
+    $("#chat").hidden = !r.assistant_message;
   }
 
   function resultCard(c, r) {
