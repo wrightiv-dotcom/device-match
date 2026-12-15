@@ -1,0 +1,243 @@
+[{
+  "id": "c01",
+  "needs": {
+   "category": "laptops",
+   "budget": 700,
+   "use": "school",
+   "must_haves": ["ram_16"]
+  }
+ },
+ {
+  "id": "c02",
+  "needs": {
+   "category": "laptops",
+   "budget": 500,
+   "use": "everyday",
+   "must_haves": []
+  }
+ },
+ {
+  "id": "c03",
+  "needs": {
+   "category": "laptops",
+   "budget": 1000,
+   "use": "travel",
+   "must_haves": ["light",
+    "battery_12"]
+  }
+ },
+ {
+  "id": "c04",
+  "needs": {
+   "category": "laptops",
+   "budget": 900,
+   "use": "gaming",
+   "must_haves": ["gpu"]
+  }
+ },
+ {
+  "id": "c05",
+  "needs": {
+   "category": "laptops",
+   "budget": 700,
+   "use": "gaming",
+   "must_haves": ["gpu"]
+  },
+  "expect": "no_match"
+ },
+ {
+  "id": "c06",
+  "needs": {
+   "category": "laptops",
+   "budget": 800,
+   "use": "creative",
+   "must_haves": ["storage_512",
+    "ram_16"]
+  }
+ },
+ {
+  "id": "c07",
+  "needs": {
+   "category": "laptops",
+   "budget": 750,
+   "use": "school",
+   "must_haves": ["touchscreen"]
+  }
+ },
+ {
+  "id": "c08",
+  "needs": {
+   "category": "tablets",
+   "budget": 400,
+   "use": "school",
+   "must_haves": ["stylus"]
+  }
+ },
+ {
+  "id": "c09",
+  "needs": {
+   "category": "tablets",
+   "budget": 600,
+   "use": "creative",
+   "must_haves": ["stylus",
+    "large_screen"]
+  }
+ },
+ {
+  "id": "c10",
+  "needs": {
+   "category": "tablets",
+   "budget": 250,
+   "use": "media",
+   "must_haves": []
+  }
+ },
+ {
+  "id": "c11",
+  "needs": {
+   "category": "tablets",
+   "budget": 1000,
+   "use": "travel",
+   "must_haves": ["light"]
+  }
+ },
+ {
+  "id": "c12",
+  "needs": {
+   "category": "tablets",
+   "budget": 200,
+   "use": "everyday",
+   "must_haves": []
+  },
+  "expect": "no_match"
+ },
+ {
+  "id": "c13",
+  "needs": {
+   "category": "tablets",
+   "budget": 550,
+   "use": "school",
+   "must_haves": ["keyboard",
+    "battery_12"]
+  }
+ },
+ {
+  "id": "c14",
+  "needs": {
+   "category": "headphones",
+   "budget": 150,
+   "use": "commute",
+   "must_haves": ["anc"]
+  }
+ },
+ {
+  "id": "c15",
+  "needs": {
+   "category": "headphones",
+   "budget": 400,
+   "use": "school",
+   "must_haves": ["anc",
+    "over_ear",
+    "battery_30"]
+  }
+ },
+ {
+  "id": "c16",
+  "needs": {
+   "category": "headphones",
+   "budget": 300,
+   "use": "workout",
+   "must_haves": ["in_ear"]
+  }
+ },
+ {
+  "id": "c17",
+  "needs": {
+   "category": "headphones",
+   "budget": 60,
+   "use": "everyday",
+   "must_haves": []
+  }
+ },
+ {
+  "id": "c18",
+  "needs": {
+   "category": "headphones",
+   "budget": 40,
+   "use": "everyday",
+   "must_haves": []
+  },
+  "expect": "no_match"
+ },
+ {
+  "id": "c19",
+  "needs": {
+   "category": "headphones",
+   "budget": 250,
+   "use": "calls",
+   "must_haves": ["mic",
+    "anc"]
+  }
+ },
+ {
+  "id": "c20",
+  "needs": {
+   "category": "headphones",
+   "budget": 100,
+   "use": "commute",
+   "must_haves": ["anc",
+    "over_ear"]
+  },
+  "expect": "no_match"
+ },
+ {
+  "id": "s01",
+  "needs": {
+   "category": "laptops",
+   "budget": 700,
+   "use": "school",
+   "must_haves": ["ram_16"]
+  },
+  "seed_fault": "unsupported_weight"
+ },
+ {
+  "id": "s02",
+  "needs": {
+   "category": "laptops",
+   "budget": 700,
+   "use": "school",
+   "must_haves": ["ram_16"]
+  },
+  "seed_fault": "fabricated_id"
+ },
+ {
+  "id": "s03",
+  "needs": {
+   "category": "laptops",
+   "budget": 700,
+   "use": "school",
+   "must_haves": ["ram_16"]
+  },
+  "seed_fault": "over_budget"
+ },
+ {
+  "id": "s04",
+  "needs": {
+   "category": "laptops",
+   "budget": 700,
+   "use": "school",
+   "must_haves": ["ram_16"]
+  },
+  "seed_fault": "duplicate"
+ },
+ {
+  "id": "s05",
+  "needs": {
+   "category": "laptops",
+   "budget": 700,
+   "use": "school",
+   "must_haves": ["ram_16"]
+  },
+  "seed_fault": "missing_tradeoff"
+ }
+]

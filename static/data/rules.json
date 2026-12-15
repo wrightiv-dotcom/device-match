@@ -1,0 +1,79 @@
+{
+  "fields": {
+    "ram_gb":          {"label": "RAM",           "unit": "GB", "better": "higher", "good": "{v} GB of RAM for multitasking",      "bad": "only {v} GB of RAM"},
+    "storage_gb":      {"label": "Storage",       "unit": "GB", "better": "higher", "good": "{v} GB of storage",                  "bad": "only {v} GB of storage"},
+    "weight_lb":       {"label": "Weight",        "unit": "lb", "better": "lower",  "good": "light to carry at {v} lb",           "bad": "heavier to carry at {v} lb"},
+    "weight_g":        {"label": "Weight",        "unit": "g",  "better": "lower",  "good": "light at {v} g",                     "bad": "heavier at {v} g"},
+    "battery_hr":      {"label": "Battery",       "unit": "hr", "better": "higher", "good": "up to {v} hours of battery",         "bad": "shorter battery at {v} hours"},
+    "screen_in":       {"label": "Screen",        "unit": "in", "better": "higher", "good": "a roomy {v}-inch screen",            "bad": "a smaller {v}-inch screen"},
+    "touchscreen":     {"label": "Touchscreen",   "unit": "",   "better": "true",   "good": "a touchscreen",                      "bad": "no touchscreen"},
+    "dedicated_gpu":   {"label": "Dedicated GPU", "unit": "",   "better": "true",   "good": "a dedicated graphics card",          "bad": "no dedicated graphics card"},
+    "stylus_support":  {"label": "Stylus",        "unit": "",   "better": "true",   "good": "stylus support for notes and drawing", "bad": "no stylus support"},
+    "keyboard_support":{"label": "Keyboard",      "unit": "",   "better": "true",   "good": "keyboard case support",              "bad": "no keyboard case option"},
+    "anc":             {"label": "Noise cancelling", "unit": "", "better": "true",  "good": "active noise cancelling",            "bad": "no active noise cancelling"},
+    "mic":             {"label": "Microphone",    "unit": "",   "better": "true",   "good": "a built-in mic for calls",           "bad": "no built-in mic"},
+    "wireless":        {"label": "Wireless",      "unit": "",   "better": "true",   "good": "wireless Bluetooth",                 "bad": "a wired connection"},
+    "style":           {"label": "Style",         "unit": "",   "better": "none",   "good": "{v} fit",                            "bad": "{v} fit"},
+    "os":              {"label": "Operating system", "unit": "", "better": "none",  "good": "{v}",                                "bad": "{v}"}
+  },
+  "categories": {
+    "laptops": {
+      "label": "Laptops",
+      "spec_order": ["ram_gb", "storage_gb", "weight_lb", "battery_hr", "screen_in", "touchscreen", "dedicated_gpu", "os"],
+      "features": {
+        "ram_16":       {"label": "16 GB RAM",          "field": "ram_gb",        "op": ">=", "value": 16},
+        "storage_512":  {"label": "512 GB storage",     "field": "storage_gb",    "op": ">=", "value": 512},
+        "light":        {"label": "Under 3.5 lb",       "field": "weight_lb",     "op": "<",  "value": 3.5},
+        "battery_12":   {"label": "12+ hour battery",   "field": "battery_hr",    "op": ">=", "value": 12},
+        "touchscreen":  {"label": "Touchscreen",        "field": "touchscreen",   "op": "==", "value": true},
+        "gpu":          {"label": "Dedicated GPU",      "field": "dedicated_gpu", "op": "==", "value": true}
+      },
+      "uses": {
+        "school":   {"label": "School",              "weights": {"battery_hr": 2, "weight_lb": 1.5, "ram_gb": 1}},
+        "gaming":   {"label": "Gaming",              "weights": {"dedicated_gpu": 3, "ram_gb": 1.5, "screen_in": 0.5}},
+        "creative": {"label": "Photo & video",       "weights": {"ram_gb": 2, "storage_gb": 2, "screen_in": 1}},
+        "travel":   {"label": "Travel",              "weights": {"weight_lb": 2.5, "battery_hr": 2}},
+        "everyday": {"label": "Everyday use",        "weights": {"battery_hr": 1, "storage_gb": 1}}
+      }
+    },
+    "tablets": {
+      "label": "Tablets",
+      "spec_order": ["storage_gb", "screen_in", "weight_lb", "battery_hr", "stylus_support", "keyboard_support", "os"],
+      "features": {
+        "stylus":       {"label": "Stylus support",     "field": "stylus_support",   "op": "==", "value": true},
+        "keyboard":     {"label": "Keyboard support",   "field": "keyboard_support", "op": "==", "value": true},
+        "storage_128":  {"label": "128 GB storage",     "field": "storage_gb",       "op": ">=", "value": 128},
+        "large_screen": {"label": "11-inch+ screen",    "field": "screen_in",        "op": ">=", "value": 11},
+        "battery_12":   {"label": "12+ hour battery",   "field": "battery_hr",       "op": ">=", "value": 12},
+        "light":        {"label": "Under 1.1 lb",       "field": "weight_lb",        "op": "<",  "value": 1.1}
+      },
+      "uses": {
+        "school":   {"label": "School notes",        "weights": {"stylus_support": 2, "keyboard_support": 1.5, "battery_hr": 1}},
+        "creative": {"label": "Drawing",             "weights": {"stylus_support": 3, "screen_in": 1.5, "storage_gb": 1}},
+        "travel":   {"label": "Travel",              "weights": {"weight_lb": 2.5, "battery_hr": 2}},
+        "media":    {"label": "Streaming & reading", "weights": {"screen_in": 2, "battery_hr": 1.5}},
+        "everyday": {"label": "Everyday use",        "weights": {"battery_hr": 1, "storage_gb": 1}}
+      }
+    },
+    "headphones": {
+      "label": "Headphones",
+      "spec_order": ["style", "anc", "wireless", "battery_hr", "weight_g", "mic"],
+      "features": {
+        "anc":          {"label": "Noise cancelling",   "field": "anc",        "op": "==", "value": true},
+        "over_ear":     {"label": "Over-ear",           "field": "style",      "op": "==", "value": "over-ear"},
+        "in_ear":       {"label": "Earbuds",            "field": "style",      "op": "==", "value": "in-ear"},
+        "battery_30":   {"label": "30+ hour battery",   "field": "battery_hr", "op": ">=", "value": 30},
+        "mic":          {"label": "Built-in mic",       "field": "mic",        "op": "==", "value": true}
+      },
+      "uses": {
+        "school":   {"label": "Studying",            "weights": {"anc": 2.5, "battery_hr": 1.5}},
+        "commute":  {"label": "Commuting",           "weights": {"anc": 2.5, "battery_hr": 2}},
+        "workout":  {"label": "Workouts",            "weights": {"weight_g": 3}},
+        "calls":    {"label": "Calls & meetings",    "weights": {"mic": 2, "anc": 1.5, "battery_hr": 1}},
+        "everyday": {"label": "Everyday use",        "weights": {"battery_hr": 1.5, "anc": 1}}
+      }
+    }
+  },
+  "price_weight": 1.0,
+  "limits": {"max_results": 3, "max_candidates": 5, "max_rounds": 2, "max_calls": 6, "time_limit_s": 25}
+}

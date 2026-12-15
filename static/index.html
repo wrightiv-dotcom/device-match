@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device Match</title>
+<meta name="claude:search" content="Device Match is an online tech shop for laptops, tablets and headphones with an AI shopping assistant. Shoppers browse product cards, open specs with dated prices and source links, compare up to three devices side by side, or enter a budget, main use and must-haves to get up to three ranked picks with reasons and trade-offs. Three AI helpers (Finder, Recommender, Reviewer) draft, check and revise each answer, and the page shows their steps.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#assistant" aria-label="Device Match home">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="3" y="7" width="20" height="14" rx="2" fill="currentColor"/><rect x="5" y="9" width="16" height="10" rx="1" fill="var(--teal)"/><rect x="1" y="21" width="24" height="3" rx="1.5" fill="currentColor"/><circle cx="25" cy="20" r="6" fill="var(--sun)"/><path d="M22.4 20.2l1.9 1.9 3.4-3.8" stroke="var(--navy)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Device Match</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#assistant">AI assistant</a>
+      <a href="#shop">Shop</a>
+      <a href="#compare">Compare <span id="cmp-count" class="count">0</span></a>
+      <a href="#how">How it works</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section id="assistant" class="hero band">
+  <div class="wrap hero-grid">
+    <div class="pitch">
+      <h1>Find the right laptop, tablet, or headphones, with the reasons shown</h1>
+      <p>Tell the assistant your budget, what you will use it for, and what you can't do without. Three AI helpers pick, rank, and double-check up to three devices from our catalog. Every price and spec on a result comes from a dated catalog record with a source link.</p>
+      <svg class="devices" viewBox="0 0 460 230" role="img" aria-label="A laptop, a tablet with a stylus, and a pair of headphones">
+        <defs>
+          <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bff3ea"/><stop offset="1" stop-color="#5fc4b8"/></linearGradient>
+          <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9eef3"/><stop offset="1" stop-color="#b9c4cf"/></linearGradient>
+        </defs>
+        <ellipse cx="230" cy="214" rx="215" ry="12" fill="#00000033"/>
+        <!-- laptop -->
+        <rect x="40" y="38" width="220" height="140" rx="10" fill="#1d2b44"/>
+        <rect x="52" y="50" width="196" height="116" rx="4" fill="url(#scr)"/>
+        <rect x="66" y="66" width="80" height="10" rx="5" fill="#ffffffaa"/>
+        <rect x="66" y="84" width="120" height="8" rx="4" fill="#ffffff77"/>
+        <rect x="66" y="100" width="56" height="48" rx="6" fill="#ffffff"/>
+        <rect x="128" y="100" width="56" height="48" rx="6" fill="#ffffffcc"/>
+        <rect x="190" y="100" width="44" height="48" rx="6" fill="#ffffff99"/>
+        <circle cx="94" cy="118" r="9" fill="#ffcf4a"/><path d="M89.5 118.3l3.2 3.2 5.6-6.2" stroke="#1d2b44" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <rect x="74" y="132" width="40" height="5" rx="2.5" fill="#1d2b44" opacity=".5"/>
+        <path d="M18 182h264l-14 18H32z" fill="url(#metal)"/>
+        <path d="M18 182h264v4H18z" fill="#ffffff"/>
+        <rect x="128" y="182" width="44" height="5" rx="2.5" fill="#9aa7b4"/>
+        <!-- tablet -->
+        <rect x="282" y="70" width="88" height="128" rx="10" fill="#26344f" transform="rotate(-6 326 134)"/>
+        <rect x="290" y="79" width="72" height="110" rx="4" fill="#fff" transform="rotate(-6 326 134)"/>
+        <path d="M300 160c12-20 26-6 36-24s18-8 22-14" stroke="#0e6c6b" stroke-width="3" fill="none" stroke-linecap="round" transform="rotate(-6 326 134)"/>
+        <rect x="372" y="84" width="7" height="104" rx="3.5" fill="#ffcf4a" transform="rotate(14 375 136)"/>
+        <path d="M368 190l7 12 7-12z" fill="#1d2b44" transform="rotate(14 375 136)"/>
+        <!-- headphones -->
+        <path d="M384 150a40 40 0 0 1 72 0" stroke="#1d2b44" stroke-width="9" fill="none" stroke-linecap="round" transform="translate(-14 32)"/>
+        <rect x="364" y="176" width="22" height="34" rx="9" fill="#ffcf4a"/>
+        <rect x="430" y="176" width="22" height="34" rx="9" fill="#ffcf4a"/>
+        <rect x="364" y="194" width="22" height="16" rx="8" fill="#e0a800"/>
+        <rect x="430" y="194" width="22" height="16" rx="8" fill="#e0a800"/>
+      </svg>
+    </div>
+
+    <form id="needs" class="panel" novalidate aria-labelledby="form-title">
+      <h2 id="form-title">Ask the AI shopping assistant</h2>
+      <fieldset class="seg">
+        <legend>What are you shopping for?</legend>
+        <div class="seg-row" id="f-cat"></div>
+      </fieldset>
+      <label for="f-budget">Maximum budget before tax (USD)</label>
+      <div class="money"><span aria-hidden="true">$</span><input id="f-budget" name="budget" type="number" inputmode="decimal" min="1" max="10000" step="1" value="700" required></div>
+      <label for="f-use">Main use</label>
+      <select id="f-use" name="use"></select>
+      <fieldset>
+        <legend>Must-haves <span class="muted">(optional)</span></legend>
+        <div id="f-must" class="checks"></div>
+      </fieldset>
+      <p id="f-error" class="error" role="alert" hidden></p>
+      <button id="f-go" class="primary" type="submit">Find devices</button>
+      <details class="testing">
+        <summary>Test options for the demo</summary>
+        <label for="f-fault">Seed a review failure in round one</label>
+        <select id="f-fault">
+          <option value="">None</option>
+          <option value="unsupported_weight">Unsupported weight claim</option>
+          <option value="fabricated_id">Made-up product ID</option>
+          <option value="over_budget">Over-budget device</option>
+          <option value="duplicate">Duplicate card</option>
+          <option value="missing_tradeoff">Missing trade-off</option>
+        </select>
+        <label class="inline"><input id="f-onepass" type="checkbox"> One-pass baseline (Finder and Recommender only)</label>
+      </details>
+      <p class="mode-line">Helpers: <span id="mode-label">checking…</span></p>
+    </form>
+  </div>
+</section>
+
+<section id="results" class="band results" hidden aria-live="polite">
+  <div class="wrap">
+    <div class="res-head">
+      <h2 id="res-title">Your matches</h2>
+      <button id="edit-needs" class="ghost" type="button">Edit needs</button>
+    </div>
+    <dl id="checklist" class="checklist"></dl>
+    <p id="res-notice" class="notice" hidden></p>
+    <div id="res-body"></div>
+    <details id="trace-box" class="trace">
+      <summary>How the helpers decided</summary>
+      <ol id="trace"></ol>
+    </details>
+  </div>
+</section>
+
+<section id="shop" class="band shop">
+  <div class="wrap">
+    <div class="shop-head">
+      <h2>Shop the catalog</h2>
+      <div class="tabs" role="tablist" aria-label="Category" id="tabs"></div>
+    </div>
+    <p class="muted small" id="cat-note"></p>
+    <div id="grid" class="grid" role="tabpanel"></div>
+  </div>
+</section>
+
+<section id="compare" class="band compare">
+  <div class="wrap">
+    <h2>Compare side by side</h2>
+    <p id="cmp-msg" class="muted">Add up to three devices from the same category with the Compare buttons.</p>
+    <div class="scroll"><table id="cmp-table" hidden></table></div>
+  </div>
+</section>
+
+<section id="how" class="band how">
+  <div class="wrap">
+    <h2>How three AI helpers check each answer</h2>
+    <ol class="steps">
+      <li><b>You submit your needs.</b> The server checks the form and filters the catalog by category, budget, and must-haves. If nothing qualifies, it stops here and tells you which constraint to change, without calling the AI.</li>
+      <li><b>Finder</b> picks up to five eligible devices worth comparing, using catalog evidence.</li>
+      <li><b>Recommender</b> drafts up to three ranked picks with a reason and one trade-off each, and names the specs it relied on.</li>
+      <li><b>Reviewer and server checks</b> compare the draft with your request and the catalog records: allowed IDs, prices within budget, documented specs, unique cards.</li>
+      <li><b>Revise or stop.</b> If round one fails, the issues go back to Finder and Recommender for one more try. After two rounds, six calls, or 25 seconds, you get approved results or clearly labeled basic matches.</li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<footer class="band foot">
+  <div class="wrap foot-grid">
+    <div>
+      <p class="brand-foot">Device Match</p>
+      <p>A final project by Ivy, Julian, and Chris.</p>
+    </div>
+    <div>
+      <p id="catalog-line" class="small">Prices are dated snapshots, not live inventory. Device Match does not sell devices: product links go to the retailer, where you make your own purchase.</p>
+    </div>
+  </div>
+</footer>
+
+<dialog id="detail" aria-labelledby="d-name">
+  <form method="dialog" class="d-close"><button class="ghost" aria-label="Close">Close</button></form>
+  <div id="d-body"></div>
+</dialog>
+
+<script src="sim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
