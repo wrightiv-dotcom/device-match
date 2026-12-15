@@ -16,6 +16,7 @@
     </a>
     <nav aria-label="Main">
       <a href="#assistant">AI assistant</a>
+      <a href="#talk">Chat</a>
       <a href="#shop">Shop</a>
       <a href="#compare">Compare <span id="cmp-count" class="count">0</span></a>
       <a href="#how">How it works</a>
@@ -78,7 +79,6 @@
         <div id="f-must" class="checks"></div>
       </fieldset>
       <p id="f-error" class="error" role="alert" hidden></p>
-      <label class="inline speak-opt" id="speak-opt" hidden><input id="f-speak" type="checkbox" checked> Read the assistant's reply aloud</label>
       <button id="f-go" class="primary" type="submit">Find devices</button>
       <details class="testing">
         <summary>Test options for the demo</summary>
@@ -98,13 +98,31 @@
   </div>
 </section>
 
+<section id="talk" class="band talk" aria-labelledby="talk-title">
+  <div class="wrap">
+    <div class="talk-head">
+      <h2 id="talk-title">Chat with the assistant</h2>
+      <label class="inline speak-opt" id="speak-opt" hidden><input id="f-speak" type="checkbox" checked> Speak replies out loud</label>
+    </div>
+    <div id="thread" class="chat" role="log" aria-live="polite" aria-label="Conversation with the assistant">
+      <div class="msg bot"><span class="avatar" aria-hidden="true">DM</span><div><b>Device Match assistant</b><p>Hi! Fill in the form above and I'll find and double-check up to three devices for you. You can also just ask me something here, like "Which laptop has the longest battery?" or "Is there anything cheaper?"</p></div></div>
+    </div>
+    <form id="composer" class="composer" novalidate>
+      <label for="c-text" class="sr">Message the assistant</label>
+      <input id="c-text" type="text" maxlength="600" autocomplete="off" placeholder="Ask about your matches or what you're shopping for">
+      <button id="c-mic" type="button" class="mic" hidden aria-pressed="false">Speak</button>
+      <button id="c-send" class="primary" type="submit">Send</button>
+    </form>
+    <p id="c-note" class="muted small" hidden></p>
+  </div>
+</section>
+
 <section id="results" class="band results" hidden aria-live="polite">
   <div class="wrap">
     <div class="res-head">
       <h2 id="res-title">Your matches</h2>
       <button id="edit-needs" class="ghost" type="button">Edit needs</button>
     </div>
-    <div id="chat" class="chat" aria-label="Assistant reply" hidden></div>
     <dl id="checklist" class="checklist"></dl>
     <p id="res-notice" class="notice" hidden></p>
     <div id="res-body"></div>
