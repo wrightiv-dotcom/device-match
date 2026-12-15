@@ -19,6 +19,7 @@ except ImportError:
     pass
 
 import controller
+from chat import ChatError, run_chat, validate_chat
 from agents import SEEDED_FAULTS, make_agents
 from catalog import CATALOG, FormError, validate_needs
 
@@ -100,6 +101,30 @@ def recommend():
     result = controller.run(needs, agents, one_pass=one_pass, seed_fault=seed)
     result["catalog_version"] = CATALOG["version"]
     return jsonify(result)
+
+
+@app.post("/api/chat")
+def chat():
+    data = request.get_json(silent=True)
+    try:
+        req = validate_chat(data)
+    except ChatError as e:
+        return jsonify(error=str(e)), 400
+    try:
+        agents = make_agents()
+    except Exception:
+        agents = None
+    if agents is None or agents.mode != "live":
+        # No model configured: the page answers with its built-in simulated responder.
+        return jsonify(simulated=True)
+    if not _allow(request.remote_addr or "?"):
+        return jsonify(error="Too many requests. Please wait a few minutes and try again."), 429
+    try:
+        agents.timeout = 20.0
+        return jsonify(run_chat(req, agents))
+    except Exception as e:
+        app.logger.warning("chat error type=%s", type(e).__name__)
+        return jsonify(error="The assistant couldn't answer just now. Please try again in a moment."), 503
 
 
 @app.errorhandler(413)

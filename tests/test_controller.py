@@ -172,6 +172,36 @@ def test_form_validation(bad):
         validate_needs(bad)
 
 
+def test_chat_validation_and_simulated_handoff():
+    from chat import ChatError, validate_chat
+    with pytest.raises(ChatError):
+        validate_chat({"messages": []})
+    with pytest.raises(ChatError):
+        validate_chat({"messages": [{"role": "assistant", "text": "hi"}]})
+    req = validate_chat({"messages": [{"role": "user", "text": "x" * 5000}],
+                         "pick_ids": ["lap-001", "fake-1"]})
+    assert len(req["messages"][0]["text"]) == 600 and req["pick_ids"] == ["lap-001"]
+    c = app.test_client()
+    r = c.post("/api/chat", json={"messages": [{"role": "user", "text": "Which is lightest?"}]})
+    assert r.get_json() == {"simulated": True}  # tests run without a model
+
+
+class FakeChatAgents(SimulatedAgents):
+    mode = "live"
+
+    def chat(self, prompt, payload, schema):
+        assert len(payload["catalog"]) == 30
+        return {"reply": "Try the Acer Aspire 5 15 at $599.", "product_ids": ["nope"]}, 0
+
+
+def test_chat_products_come_from_catalog():
+    from chat import run_chat, validate_chat
+    out = run_chat(validate_chat({"messages": [{"role": "user", "text": "cheap laptop?"}]}),
+                   FakeChatAgents())
+    assert [p["id"] for p in out["products"]] == ["lap-002"]
+    assert out["products"][0]["price_usd"] == 599
+
+
 def test_api_endpoint_and_seed_guard():
     c = app.test_client()
     assert c.get("/api/health").get_json()["ok"]

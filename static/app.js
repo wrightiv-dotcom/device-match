@@ -6,6 +6,7 @@
   const money = v => "$" + Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 });
   const day = s => { const [y, m, d] = String(s).split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); };
   const STORE = "devicematch.form.v1";
+  let lastAsk = null;
 
   let CAT = null, RULES = null, SIM = null, PRODUCTS = {}, useServer = false;
   const st = { shop: "laptops", compare: [] };
@@ -80,20 +81,19 @@
   // ---------- read aloud (browser text-to-speech, no API needed) ----------
   const SPEAK_KEY = "devicematch.speak.v1";
   const TTS = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window ? window.speechSynthesis : null;
-  let lastReply = "";
+  let speakingBtn = null;
   function pickVoice() {
     const vs = TTS.getVoices().filter(v => /^en(-|_|$)/i.test(v.lang));
     const prefs = [/natural/i, /google us english/i, /aria|jenny|guy/i, /samantha|ava|allison/i, /en-us/i];
     for (const p of prefs) { const v = vs.find(v => p.test(v.name) || p.test(v.lang)); if (v) return v; }
     return vs[0] || null;
   }
-  function setSpeakButton(on) {
-    const b = $("#speak-btn"); if (!b) return;
-    b.textContent = on ? "Stop" : "Read aloud";
-    b.setAttribute("aria-pressed", on);
-    $("#chat").classList.toggle("speaking", on);
+  function markSpeaking(btn) {
+    document.querySelectorAll(".speak[aria-pressed=true]").forEach(b => { b.textContent = "Read aloud"; b.setAttribute("aria-pressed", "false"); b.closest(".msg").classList.remove("speaking"); });
+    speakingBtn = btn || null;
+    if (btn) { btn.textContent = "Stop"; btn.setAttribute("aria-pressed", "true"); btn.closest(".msg").classList.add("speaking"); }
   }
-  function speak(text) {
+  function speak(text, btn) {
     if (!TTS || !text) return;
     TTS.cancel();
     // Speak sentence by sentence: long single utterances can stall in some browsers.
@@ -102,13 +102,12 @@
     parts.forEach((p, i) => {
       const u = new SpeechSynthesisUtterance(p.trim().replace(/\$(\d[\d,]*)/g, "$1 dollars"));
       if (voice) { u.voice = voice; u.lang = voice.lang; }
-      u.rate = 1.0; u.pitch = 1.0;
-      if (i === 0) u.onstart = () => setSpeakButton(true);
-      if (i === parts.length - 1) { u.onend = () => setSpeakButton(false); u.onerror = () => setSpeakButton(false); }
+      if (i === 0) u.onstart = () => markSpeaking(btn);
+      if (i === parts.length - 1) { u.onend = () => markSpeaking(null); u.onerror = () => markSpeaking(null); }
       TTS.speak(u);
     });
   }
-  function stopSpeaking() { if (TTS) TTS.cancel(); setSpeakButton(false); }
+  function stopSpeaking() { if (TTS) TTS.cancel(); markSpeaking(null); }
   if (TTS) {
     $("#speak-opt").hidden = false;
     try { const v = localStorage.getItem(SPEAK_KEY); if (v !== null) $("#f-speak").checked = v === "1"; } catch { }
@@ -121,9 +120,129 @@
     window.addEventListener("pagehide", () => TTS.cancel());
   }
   document.addEventListener("click", e => {
-    if (!e.target.closest("#speak-btn")) return;
-    if (TTS.speaking) stopSpeaking(); else speak(lastReply);
+    const b = e.target.closest(".speak"); if (!b) return;
+    if (speakingBtn === b) stopSpeaking(); else speak(b.closest(".msg").querySelector("p").textContent, b);
   });
+
+  // ---------- conversation ----------
+  const convo = [];                       // [{role, text}] sent to the server for context
+  const ctx = { needs: null, pick_ids: [], cards: [] };
+  function chipsHTML(products) {
+    if (!products || !products.length) return "";
+    return `<ul class="chips prodchips">${products.map(p => `<li><a href="${esc(p.retailer_url)}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a> · ${money(p.price_usd)} <span class="muted">(${esc(day(p.price_date))})</span></li>`).join("")}</ul>`;
+  }
+  function addMsg(role, text, opt = {}) {
+    const t = $("#thread");
+    const el = document.createElement("div");
+    el.className = "msg " + (role === "user" ? "me" : "bot");
+    if (role === "user") el.innerHTML = `<p>${esc(text)}</p>`;
+    else el.innerHTML = `<span class="avatar" aria-hidden="true">DM</span><div><b>${esc(opt.who || "Device Match assistant")}</b><p>${esc(text)}</p>${chipsHTML(opt.products)}${TTS ? '<button type="button" class="speak" aria-pressed="false">Read aloud</button>' : ""}</div>`;
+    t.appendChild(el);
+    if (!opt.noHistory) convo.push({ role, text });
+    if (role !== "user" && opt.say && TTS && $("#f-speak").checked) speak(text, el.querySelector(".speak"));
+    t.scrollTop = t.scrollHeight;
+    return el;
+  }
+  function typing(on) {
+    const old = $("#thread .typing"); if (old) old.remove();
+    if (on) { $("#thread").insertAdjacentHTML("beforeend", '<div class="msg bot typing"><span class="avatar" aria-hidden="true">DM</span><div><span class="dots" aria-label="The assistant is typing"><i></i><i></i><i></i></span></div></div>'); $("#thread").scrollTop = 1e9; }
+  }
+
+  $("#composer").addEventListener("submit", async e => {
+    e.preventDefault();
+    const box = $("#c-text"), text = box.value.trim();
+    if (!text) { box.focus(); return; }
+    stopSpeaking(); box.value = "";
+    addMsg("user", text);
+    $("#c-send").disabled = true; typing(true);
+    let out = null;
+    try {
+      if (useServer) {
+        const res = await fetch("api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: convo.slice(-12), needs: ctx.needs, pick_ids: ctx.pick_ids }) });
+        const j = await res.json().catch(() => ({}));
+        if (j.simulated) out = localReply(text);
+        else if (!res.ok) out = { reply: j.error || "Sorry, I couldn't answer just now. Please try again.", products: [], error: true };
+        else out = j;
+      } else out = localReply(text);
+    } catch { out = localReply(text); }
+    typing(false); $("#c-send").disabled = false;
+    addMsg("assistant", out.reply, { products: out.products, say: true, noHistory: !!out.error,
+      who: out.mode === "live" ? "Device Match assistant" : "Device Match assistant (simulated)" });
+    box.focus();
+  });
+
+  // Voice input where the browser supports it (Chrome, Edge, Safari).
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (Rec) {
+    const mic = $("#c-mic"); mic.hidden = false;
+    let rec = null;
+    mic.addEventListener("click", () => {
+      if (rec) { rec.stop(); return; }
+      stopSpeaking();
+      rec = new Rec(); rec.lang = "en-US"; rec.interimResults = true; rec.maxAlternatives = 1;
+      let finalText = "";
+      rec.onresult = ev => {
+        let interim = "";
+        for (const r of ev.results) (r.isFinal ? (finalText = r[0].transcript) : (interim += r[0].transcript));
+        $("#c-text").value = finalText || interim;
+      };
+      rec.onerror = ev => {
+        const n = $("#c-note"); n.hidden = false;
+        n.textContent = ev.error === "not-allowed" ? "Microphone access was blocked. Allow it in your browser's address bar to talk to the assistant." : "I didn't catch that. Try again, or type your question.";
+      };
+      rec.onend = () => {
+        mic.textContent = "Speak"; mic.setAttribute("aria-pressed", "false"); mic.classList.remove("on"); rec = null;
+        if (finalText.trim()) $("#composer").requestSubmit();
+      };
+      $("#c-note").hidden = true;
+      mic.textContent = "Listening… tap to stop"; mic.setAttribute("aria-pressed", "true"); mic.classList.add("on");
+      rec.start();
+    });
+  }
+
+  // Built-in answers for the simulated demo (no model): catalog facts only.
+  function localReply(q) {
+    const t = q.toLowerCase();
+    const catWord = /laptop|notebook|chromebook|macbook/.test(t) ? "laptops" : /tablet|ipad/.test(t) ? "tablets" : /headphone|earbud|airpod|buds/.test(t) ? "headphones" : null;
+    const picks = ctx.pick_ids.map(i => PRODUCTS[i]);
+    const useCat = catWord && (!picks.length || picks[0].category !== catWord);
+    const pool = useCat ? CAT.products.filter(p => p.category === catWord && (!/under|below|budget/.test(t) || p.price_usd <= (Number((t.match(/\$?(\d{2,5})/) || [])[1]) || 1e9))) : picks;
+    const scope = useCat ? `the ${RULES.categories[catWord].label.toLowerCase()} in our catalog` : "your matches";
+    const chips = ps => ps.map(p => ({ id: p.id, name: p.name, price_usd: p.price_usd, price_date: p.price_date, retailer_url: p.retailer_url }));
+    if (/^\s*(hi|hello|hey|yo|good (morning|afternoon|evening))\b/.test(t)) return { reply: "Hi! Tell me what you're shopping for in the form above, or ask me about price, weight, battery, screen, storage, or memory.", products: [] };
+    const asks = [
+      [/cheap|price|cost|afford|budget|less money|lower/, "price_usd", "lower", "lowest price"],
+      [/light|weigh|carry|portable|heavy/, "weight", "lower", "lightest weight"],
+      [/battery|charge|last/, "battery_hr", "higher", "longest battery life"],
+      [/screen|display|bigger|large/, "screen_in", "higher", "biggest screen"],
+      [/storage|space|gb of storage|files/, "storage_gb", "higher", "most storage"],
+      [/ram|memory|multitask/, "ram_gb", "higher", "most memory"],
+      [/noise|anc|quiet/, "anc", "true", "noise cancelling"],
+    ];
+    const hit = asks.find(a => a[0].test(t));
+    if (hit && pool.length) {
+      let [, field, better, what] = hit;
+      if (field === "weight") field = pool[0].category === "headphones" ? "weight_g" : "weight_lb";
+      const val = p => field === "price_usd" ? p.price_usd : p.specs[field];
+      const known = pool.filter(p => val(p) !== null && val(p) !== undefined);
+      if (!known.length) return { reply: `The catalog doesn't list that for ${scope}.`, products: [] };
+      if (better === "true") {
+        const yes = known.filter(p => val(p) === true);
+        return yes.length ? { reply: `Of ${scope}, these have ${what}: ${yes.map(p => p.name).join(", ")}.`, products: chips(yes.slice(0, 4)) }
+                          : { reply: `None of ${scope} have ${what}.`, products: [] };
+      }
+      const best = known.reduce((a, b) => (better === "lower" ? val(b) < val(a) : val(b) > val(a)) ? b : a);
+      const shown = field === "price_usd" ? money(best.price_usd) : specText(field, val(best));
+      return { reply: `Of ${scope}, the ${best.name} has the ${what} at ${shown}. It costs ${money(best.price_usd)}, recorded ${day(best.price_date)}.`, products: chips([best]) };
+    }
+    if (/why|top pick|recommend|best|which one|should i/.test(t) && ctx.cards.length) {
+      const c = ctx.cards[0];
+      return { reply: `My top pick is the ${c.name} at ${money(c.price_usd)}. ${c.reason} The trade-off: ${c.tradeoff}`, products: chips([PRODUCTS[c.id]]) };
+    }
+    if (!picks.length && !catWord) return { reply: "Fill in the form above and I'll find matches, then ask me about them here. You can also ask things like \"Which laptop has the longest battery?\"", products: [] };
+    return { reply: "In this simulated demo I can answer questions about price, weight, battery, screen size, storage, memory, noise cancelling, or why I chose my top pick. The live version can handle any question.", products: [] };
+  }
 
   function saveForm() { try { localStorage.setItem(STORE, JSON.stringify(readForm())); } catch { } }
   function restoreForm() {
@@ -157,7 +276,7 @@
     } finally {
       btn.disabled = false; btn.textContent = "Find devices";
     }
-    if (result) { renderResults(result); $("#results").scrollIntoView({ block: "start" }); $("#res-title").focus({ preventScroll: true }); }
+    if (result) { renderResults(result); $("#talk").scrollIntoView({ block: "start" }); $("#res-title").focus({ preventScroll: true }); }
   });
 
   async function askServer(n, opts) {
@@ -190,7 +309,7 @@
 
     const body = $("#res-body");
     const cat = RULES.categories[r.needs.category];
-    renderChat(r, cat);
+    lastAsk = renderChat(r, cat);
     if (r.status === "no_match") {
       $("#res-title").textContent = "No devices match yet";
       body.innerHTML = `<div class="empty"><p><b>Nothing in our ${esc(cat.label.toLowerCase())} catalog meets all of your needs.</b> The assistant stopped before calling the AI helpers. Here is what limited the search:</p>
@@ -224,16 +343,10 @@
   }
   function renderChat(r, cat) {
     const who = { live: "Device Match assistant", simulated: "Device Match assistant (simulated)", one_pass: "Device Match assistant (one-pass)" }[r.mode] || "Device Match assistant";
-    $("#chat").innerHTML = `
-      <div class="msg me"><p>${esc(askText(r.needs, cat))}</p></div>
-      <div class="msg bot"><span class="avatar" aria-hidden="true">DM</span><div><b>${esc(who)}</b><p>${esc(r.assistant_message || "")}</p></div></div>`;
-    $("#chat").hidden = !r.assistant_message;
-    lastReply = r.assistant_message || "";
-    if (TTS && lastReply) {
-      const bubble = $("#chat .msg.bot > div");
-      bubble.insertAdjacentHTML("beforeend", '<button type="button" id="speak-btn" class="speak" aria-pressed="false">Read aloud</button>');
-      if ($("#f-speak").checked) speak(lastReply);
-    }
+    ctx.needs = r.needs; ctx.pick_ids = r.results.map(c => c.id); ctx.cards = r.results;
+    const me = addMsg("user", askText(r.needs, cat));
+    if (r.assistant_message) addMsg("assistant", r.assistant_message, { who, say: true });
+    return me;
   }
 
   function resultCard(c, r) {

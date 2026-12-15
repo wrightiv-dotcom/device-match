@@ -319,6 +319,9 @@ class GeminiAgents:
             draft = inject_fault(draft, seed_fault, needs, records)
         return draft, tokens
 
+    def chat(self, prompt, payload, schema):
+        return self._call("chat", prompt, payload, schema)
+
     def reviewer(self, needs, draft, records, server_flags, eligible_count=None):
         return self._call("reviewer", REVIEWER_PROMPT, {
             "needs": self._needs_view(needs),
