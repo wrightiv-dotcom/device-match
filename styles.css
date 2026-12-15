@@ -173,3 +173,10 @@ dialog tbody th{width:45%}
 .msg.bot{display:flex;gap:12px;align-items:flex-start;max-width:min(760px,100%);background:var(--card);border:1px solid var(--line);padding:14px 18px;border-radius:18px 18px 18px 4px;font-size:17px}
 .msg.bot b{display:block;font-size:14px;color:var(--muted);margin-bottom:2px}
 .avatar{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;font-size:13px}
+
+/* read aloud */
+.speak{margin-top:10px;min-height:40px;padding:0 14px;font-size:15px}
+.speak::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;background:currentColor;
+  clip-path:polygon(0 35%,30% 35%,65% 5%,65% 95%,30% 65%,0 65%)}
+.chat.speaking .avatar{box-shadow:0 0 0 4px var(--sun)}
+.speak-opt{margin-top:12px}

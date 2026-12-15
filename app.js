@@ -77,6 +77,54 @@
     };
   }
 
+  // ---------- read aloud (browser text-to-speech, no API needed) ----------
+  const SPEAK_KEY = "devicematch.speak.v1";
+  const TTS = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window ? window.speechSynthesis : null;
+  let lastReply = "";
+  function pickVoice() {
+    const vs = TTS.getVoices().filter(v => /^en(-|_|$)/i.test(v.lang));
+    const prefs = [/natural/i, /google us english/i, /aria|jenny|guy/i, /samantha|ava|allison/i, /en-us/i];
+    for (const p of prefs) { const v = vs.find(v => p.test(v.name) || p.test(v.lang)); if (v) return v; }
+    return vs[0] || null;
+  }
+  function setSpeakButton(on) {
+    const b = $("#speak-btn"); if (!b) return;
+    b.textContent = on ? "Stop" : "Read aloud";
+    b.setAttribute("aria-pressed", on);
+    $("#chat").classList.toggle("speaking", on);
+  }
+  function speak(text) {
+    if (!TTS || !text) return;
+    TTS.cancel();
+    // Speak sentence by sentence: long single utterances can stall in some browsers.
+    const parts = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+    const voice = pickVoice();
+    parts.forEach((p, i) => {
+      const u = new SpeechSynthesisUtterance(p.trim().replace(/\$(\d[\d,]*)/g, "$1 dollars"));
+      if (voice) { u.voice = voice; u.lang = voice.lang; }
+      u.rate = 1.0; u.pitch = 1.0;
+      if (i === 0) u.onstart = () => setSpeakButton(true);
+      if (i === parts.length - 1) { u.onend = () => setSpeakButton(false); u.onerror = () => setSpeakButton(false); }
+      TTS.speak(u);
+    });
+  }
+  function stopSpeaking() { if (TTS) TTS.cancel(); setSpeakButton(false); }
+  if (TTS) {
+    $("#speak-opt").hidden = false;
+    try { const v = localStorage.getItem(SPEAK_KEY); if (v !== null) $("#f-speak").checked = v === "1"; } catch { }
+    $("#f-speak").addEventListener("change", e => {
+      try { localStorage.setItem(SPEAK_KEY, e.target.checked ? "1" : "0"); } catch { }
+      if (!e.target.checked) stopSpeaking();
+    });
+    TTS.getVoices();
+    if ("onvoiceschanged" in TTS) TTS.onvoiceschanged = () => TTS.getVoices();
+    window.addEventListener("pagehide", () => TTS.cancel());
+  }
+  document.addEventListener("click", e => {
+    if (!e.target.closest("#speak-btn")) return;
+    if (TTS.speaking) stopSpeaking(); else speak(lastReply);
+  });
+
   function saveForm() { try { localStorage.setItem(STORE, JSON.stringify(readForm())); } catch { } }
   function restoreForm() {
     let s = null;
@@ -90,6 +138,7 @@
 
   $("#needs").addEventListener("submit", async e => {
     e.preventDefault();
+    stopSpeaking();
     const n = readForm(), err = $("#f-error");
     err.hidden = true;
     if (!Number.isFinite(n.budget) || n.budget < 1 || n.budget > 10000) {
@@ -179,6 +228,12 @@
       <div class="msg me"><p>${esc(askText(r.needs, cat))}</p></div>
       <div class="msg bot"><span class="avatar" aria-hidden="true">DM</span><div><b>${esc(who)}</b><p>${esc(r.assistant_message || "")}</p></div></div>`;
     $("#chat").hidden = !r.assistant_message;
+    lastReply = r.assistant_message || "";
+    if (TTS && lastReply) {
+      const bubble = $("#chat .msg.bot > div");
+      bubble.insertAdjacentHTML("beforeend", '<button type="button" id="speak-btn" class="speak" aria-pressed="false">Read aloud</button>');
+      if ($("#f-speak").checked) speak(lastReply);
+    }
   }
 
   function resultCard(c, r) {
