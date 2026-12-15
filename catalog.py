@@ -164,3 +164,45 @@ def public_record(p):
     """Fields a result card may display. All from the catalog, never from a model."""
     return {k: p[k] for k in ("id", "category", "name", "price_usd", "price_date",
                               "specs", "manufacturer_url", "retailer_url")}
+
+
+SINGULAR = {"laptops": "laptop", "tablets": "tablet", "headphones": "pair of headphones"}
+
+
+def _lower_first(t):
+    return t[:1].lower() + t[1:] if t else t
+
+
+def assistant_message(needs, items, kind="approved", no_match_reasons=None):
+    """A short chat-style reply to the shopper built only from verified fields."""
+    cat = RULES["categories"][needs["category"]]
+    use = cat["uses"][needs["use"]]["label"].lower()
+    thing = SINGULAR[needs["category"]]
+    budget = f"${needs['budget']:,.0f}"
+    if kind == "no_match":
+        first = (no_match_reasons or [""])[0]
+        return (f"I couldn't find a {thing} under {budget} with everything you asked for. "
+                f"{first} Want to adjust your needs and try again?").strip()
+    if not items:
+        return ""
+    top = PRODUCTS[items[0]["id"]]
+    others = [PRODUCTS[i["id"]]["name"] for i in items[1:]]
+    if kind == "fallback":
+        msg = (f"My helpers couldn't agree on a fully reviewed answer, so here are the closest "
+               f"matches straight from the catalog. The {top['name']} at ${top['price_usd']:,} "
+               f"fits your budget and must-haves.")
+    else:
+        reason = items[0].get("reason", "").rstrip(".")
+        if reason.lower().startswith("fits ") and ": " in reason:
+            why = "What makes it a good fit: " + reason.split(": ", 1)[1] + "."
+        else:
+            why = reason + "."
+        msg = (f"For {use}, I'd go with the {top['name']} at ${top['price_usd']:,}. {why} "
+               f"The catch: {_lower_first(items[0].get('tradeoff', '').rstrip('.'))}.")
+    if others:
+        msg += (f" The {others[0]} and the {others[1]} are also worth a look."
+                if len(others) == 2 else f" The {others[0]} is also worth a look.")
+        msg += " Tap Compare to see them side by side."
+    elif kind != "fallback":
+        msg += f" It's the only {thing} in our catalog that meets all your needs."
+    return msg

@@ -8,7 +8,7 @@ import logging
 import os
 import time
 
-from catalog import (LIMITS, PRODUCTS, RULES, eligible, explain_no_match, fmt_value,
+from catalog import (LIMITS, PRODUCTS, RULES, assistant_message, eligible, explain_no_match, fmt_value,
                      public_record, rank)
 from agents import ADVISORY_CODES, SERVER_CODES, SimulatedAgents
 
@@ -69,6 +69,14 @@ def server_checks(draft, needs, allowed_ids):
         if not it.get("evidence"):
             flag("MISSING_EVIDENCE", pid, None, "Card lists no evidence fields.",
                  "Cite the spec fields the reason relies on.")
+    msg = draft.get("message") or ""
+    if msg:
+        in_draft = {it.get("id") for it in items}
+        for p in PRODUCTS.values():
+            if p["category"] == needs["category"] and p["id"] not in in_draft and p["name"] in msg:
+                flag("UNSUPPORTED_CLAIM", p["id"], "message",
+                     f"The chat message mentions {p['name']}, which is not one of the picks.",
+                     "Only talk about the recommended devices.")
     if items and draft.get("top_pick") != items[0].get("id"):
         flag("TOP_PICK_INVALID", draft.get("top_pick"), None, "Top pick is not the first card.",
              "Make the top pick the first ranked item.")
@@ -124,13 +132,16 @@ def run(raw_needs, agents=None, *, one_pass=False, seed_fault=None, case_id=None
     base = {"mode": "one_pass" if one_pass else agents.mode, "needs": needs,
             "catalog_version": None, "seeded_fault": seed_fault}
 
-    def finish(status, items, review_status, notice=None, extra=None):
+    def finish(status, items, review_status, notice=None, extra=None, message=None):
         elapsed = int((clock() - start) * 1000)
         codes = sorted(state["seen_codes"])
         log.info("case=%s status=%s mode=%s rounds=%d calls=%d codes=%s ms=%d tokens=%d",
                  case_id or "-", status, base["mode"], state["round"], state["calls"],
                  ",".join(codes) or "none", elapsed, state["tokens"])
-        out = dict(base, status=status, results=_cards(items, needs),
+        kind = {"approved": "approved", "fallback": "fallback"}.get(status, "no_match")
+        msg = (message or "").strip() or assistant_message(
+            needs, items, kind, (extra or {}).get("no_match_reasons"))
+        out = dict(base, status=status, results=_cards(items, needs), assistant_message=msg,
                    top_pick_id=items[0]["id"] if items else None,
                    rounds=state["round"], calls=state["calls"], tokens=state["tokens"],
                    elapsed_ms=elapsed, review_status=review_status, review_codes=codes,
@@ -197,7 +208,8 @@ def run(raw_needs, agents=None, *, one_pass=False, seed_fault=None, case_id=None
                                        "summary": "Passed." if not flags else f"{len(flags)} problem(s) found.",
                                        "issues": flags})
                 if not flags:
-                    return finish("approved", draft["items"], "server checks only")
+                    return finish("approved", draft["items"], "server checks only",
+                                  message=draft.get("message"))
                 return finish("fallback", fallback_results(needs, pool), "server checks failed",
                               notice="One-pass draft failed server checks. Showing basic matches from verified catalog fields.")
 
@@ -228,9 +240,11 @@ def run(raw_needs, agents=None, *, one_pass=False, seed_fault=None, case_id=None
                                    "verdict": verdict, "issues": issues})
             if approved:
                 return finish("approved", draft["items"],
-                              "approved" if r == 1 else "approved after revision")
+                              "approved" if r == 1 else "approved after revision",
+                              message=draft.get("message"))
             if verdict == "approve_notes":
-                return finish("approved", draft["items"], "approved with notes")
+                return finish("approved", draft["items"], "approved with notes",
+                              message=draft.get("message"))
             if r < max_rounds:
                 state["trace"].append({"agent": "Controller", "round": r,
                                        "summary": f"Returned {len(issues)} issue(s) to Finder and Recommender for round {r + 1}."})

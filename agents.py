@@ -10,7 +10,7 @@ Every method returns (result_dict, tokens_used).
 import json
 import os
 
-from catalog import LIMITS, PRODUCTS, RULES, phrase, rank, score
+from catalog import LIMITS, PRODUCTS, RULES, assistant_message, phrase, rank, score
 
 ISSUE_CODES = [
     "UNKNOWN_ID", "INELIGIBLE_ID", "OVER_BUDGET", "DUPLICATE", "MISSING_EVIDENCE",
@@ -62,7 +62,8 @@ class SimulatedAgents:
         items = [self._item(p, records, s, needs) for p in ranked[:n]]
         draft = {"items": items, "top_pick": items[0]["id"] if items else None,
                  "summary": f"Ranked {len(items)} option(s) for {_use_label(needs).lower()} "
-                            f"under ${needs['budget']:,.0f}."}
+                            f"under ${needs['budget']:,.0f}.",
+                 "message": assistant_message(needs, items)}
         if seed_fault:
             draft = inject_fault(draft, seed_fault, needs, records)
         return draft, 0
@@ -175,7 +176,7 @@ FINDER_SCHEMA = {
 }
 RECOMMENDER_SCHEMA = {
     "type": "object", "additionalProperties": False,
-    "required": ["items", "top_pick", "summary"],
+    "required": ["items", "top_pick", "summary", "message"],
     "properties": {
         "items": {"type": "array", "maxItems": 3, "items": {
             "type": "object", "additionalProperties": False,
@@ -188,6 +189,7 @@ RECOMMENDER_SCHEMA = {
             }}},
         "top_pick": {"type": "string"},
         "summary": {"type": "string"},
+        "message": {"type": "string"},
     },
 }
 REVIEWER_SCHEMA = {
@@ -224,7 +226,12 @@ value is null or missing. Do not invent IDs. top_pick must be the first item's I
 Address every review issue you are given. Write for shoppers in plain English:
 never put raw field names such as battery_hr or dedicated_gpu, or values like
 "true"/"false", in the reason or trade-off. Write numbers as digits with short
-units, like 16 GB RAM, 5.2 lb, 14 hours, $849."""
+units, like 16 GB RAM, 5.2 lb, 14 hours, $849.
+Also write "message": a warm, natural reply spoken directly to the shopper (use
+"you" and "I"), 2 to 4 short sentences. Name your top pick and its price, say in
+plain words why it suits their main use, mention its main trade-off honestly, and
+point to the other options by name if there are any. Only mention products that are
+in your items, and only facts from their records. No markdown, lists, or emojis."""
 
 REVIEWER_PROMPT = """You are Reviewer for Device Match.
 Check the claims in the draft against the catalog records and the shopper's needs.
@@ -237,6 +244,8 @@ Flag only:
   product's record does not support (wrong number, spec that is null or absent).
 - WEAK_REASON: the reason does not explain why the product suits the main use.
 - CONSTRAINT_MISMATCH: the text contradicts the shopper's stated needs.
+The draft's "message" is the chat reply the shopper reads: check its facts the same
+way (use field "message" for issues about it).
 Server flags list confirmed problems; the server adds them itself, so do not repeat them.
 Be fair: approve when the draft has no real problem of these kinds. For each issue give
 the product ID, the spec field if any, and a concrete suggestion."""

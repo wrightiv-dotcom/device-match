@@ -38,6 +38,22 @@ def test_school_laptop_16gb_under_700():
     assert r["results"][0]["reason"]
 
 
+def test_assistant_talks_about_its_picks():
+    r = run(SCHOOL)
+    msg = r["assistant_message"]
+    assert r["results"][0]["name"] in msg and "$" in msg
+    nm = run({"category": "laptops", "budget": 300, "use": "school", "must_haves": []})
+    assert nm["assistant_message"].startswith("I couldn't find")
+
+
+def test_message_naming_a_product_that_is_not_a_pick_is_flagged():
+    draft = {"items": [{"id": "lap-002", "reason": "Good for school work here.", "tradeoff": "Heavy.",
+                        "evidence": ["ram_gb"]}], "top_pick": "lap-002",
+             "message": "Get the Acer Aspire 5 15, or the Apple MacBook Air 13 (M4)."}
+    flags = controller.server_checks(draft, validate_needs(SCHOOL), {"lap-002"})
+    assert any(f["field"] == "message" and f["id"] == "lap-001" for f in flags)
+
+
 def test_no_match_makes_zero_model_calls_and_explains():
     r = run({"category": "laptops", "budget": 700, "use": "gaming", "must_haves": ["gpu"]})
     assert r["status"] == "no_match"

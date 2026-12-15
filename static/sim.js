@@ -85,6 +85,26 @@
       return t;
     }
 
+    const SINGULAR = { laptops: "laptop", tablets: "tablet", headphones: "pair of headphones" };
+    const lowerFirst = t => t ? t[0].toLowerCase() + t.slice(1) : t;
+    function assistantMessage(n, items, kind, reasons) {
+      const use = useLabel(n).toLowerCase(), thing = SINGULAR[n.category], budget = money(n.budget);
+      if (kind === "no_match") return `I couldn't find a ${thing} under ${budget} with everything you asked for. ${(reasons || [""])[0]} Want to adjust your needs and try again?`.trim();
+      if (!items.length) return "";
+      const top = PRODUCTS[items[0].id], others = items.slice(1).map(i => PRODUCTS[i.id].name);
+      let msg;
+      if (kind === "fallback") {
+        msg = `My helpers couldn't agree on a fully reviewed answer, so here are the closest matches straight from the catalog. The ${top.name} at ${money(top.price_usd)} fits your budget and must-haves.`;
+      } else {
+        const reason = (items[0].reason || "").replace(/\.$/, "");
+        const why = /^fits /i.test(reason) && reason.includes(": ") ? "What makes it a good fit: " + reason.split(": ").slice(1).join(": ") + "." : reason + ".";
+        msg = `For ${use}, I'd go with the ${top.name} at ${money(top.price_usd)}. ${why} The catch: ${lowerFirst((items[0].tradeoff || "").replace(/\.$/, ""))}.`;
+      }
+      if (others.length) msg += (others.length === 2 ? ` The ${others[0]} and the ${others[1]} are also worth a look.` : ` The ${others[0]} is also worth a look.`) + " Tap Compare to see them side by side.";
+      else if (kind !== "fallback") msg += ` It's the only ${thing} in our catalog that meets all your needs.`;
+      return msg;
+    }
+
     // ---- agents -----------------------------------------------------------
     const agents = {
       mode: "simulated",
@@ -106,7 +126,8 @@
         const s = score(records, n);
         const items = rank(records, n).slice(0, k).map(p => item(p, records, s, n));
         let draft = { items, top_pick: items.length ? items[0].id : null,
-          summary: `Ranked ${items.length} option(s) for ${useLabel(n).toLowerCase()} under ${money(n.budget)}.` };
+          summary: `Ranked ${items.length} option(s) for ${useLabel(n).toLowerCase()} under ${money(n.budget)}.`,
+          message: assistantMessage(n, items, "approved") };
         if (seedFault) draft = injectFault(draft, seedFault, n);
         return draft;
       },
@@ -213,6 +234,13 @@
         }
         if (!(it.evidence || []).length) flag("MISSING_EVIDENCE", it.id, null, "Card lists no evidence fields.", "Cite the spec fields the reason relies on.");
       }
+      const msg = draft.message || "";
+      if (msg) {
+        const inDraft = new Set(items.map(i => i.id));
+        for (const p of catalog.products)
+          if (p.category === n.category && !inDraft.has(p.id) && msg.includes(p.name))
+            flag("UNSUPPORTED_CLAIM", p.id, "message", `The chat message mentions ${p.name}, which is not one of the picks.`, "Only talk about the recommended devices.");
+      }
       if (items.length && draft.top_pick !== items[0].id) flag("TOP_PICK_INVALID", draft.top_pick, null, "Top pick is not the first card.", "Make the top pick the first ranked item.");
       return flags;
     }
@@ -237,7 +265,8 @@
       const st = { round: 0, calls: 0, trace: [], issues: [], seen: new Set() };
       const pool = eligible(n), allowed = new Set(pool.map(p => p.id));
       const onePass = !!opts.one_pass, seed = opts.seed_fault || null;
-      const finish = (status, items, review_status, notice, extra) => ({
+      const finish = (status, items, review_status, notice, extra, message) => ({
+        assistant_message: (message || "").trim() || assistantMessage(n, items, status === "approved" ? "approved" : status === "fallback" ? "fallback" : "no_match", (extra || {}).no_match_reasons),
         mode: onePass ? "one_pass" : "simulated", needs: n, catalog_version: catalog.version, seeded_fault: seed,
         status, results: cards(items), top_pick_id: items.length ? items[0].id : null,
         rounds: st.round, calls: st.calls, tokens: 0, elapsed_ms: Math.round(performance.now() - t0),
@@ -271,7 +300,7 @@
         if (onePass) {
           st.issues = flags; flags.forEach(i => st.seen.add(i.code));
           st.trace.push({ agent: "Server checks", round: r, summary: flags.length ? `${flags.length} problem(s) found.` : "Passed.", issues: flags });
-          if (!flags.length) return finish("approved", draft.items, "server checks only");
+          if (!flags.length) return finish("approved", draft.items, "server checks only", null, null, draft.message);
           return finish("fallback", fallbackResults(n, pool), "server checks failed", "One-pass draft failed server checks. Showing basic matches from verified catalog fields.");
         }
         const records = Object.fromEntries(draft.items.filter(i => PRODUCTS[i.id]).map(i => [i.id, PRODUCTS[i.id]]));
@@ -286,8 +315,8 @@
         const advisoryOnly = !flags.length && iss.length && iss.every(i => i.code === "WEAK_REASON");
         const verdict = approved ? "approve" : (advisoryOnly && r >= maxRounds ? "approve_notes" : "revise");
         st.trace.push({ agent: "Reviewer", round: r, summary: review.summary || "", verdict, issues: iss });
-        if (approved) return finish("approved", draft.items, r === 1 ? "approved" : "approved after revision");
-        if (verdict === "approve_notes") return finish("approved", draft.items, "approved with notes");
+        if (approved) return finish("approved", draft.items, r === 1 ? "approved" : "approved after revision", null, null, draft.message);
+        if (verdict === "approve_notes") return finish("approved", draft.items, "approved with notes", null, null, draft.message);
         if (r < maxRounds) st.trace.push({ agent: "Controller", round: r, summary: `Returned ${iss.length} issue(s) to Finder and Recommender for round ${r + 1}.` });
       }
       const reason = "The second review still found problems.";
